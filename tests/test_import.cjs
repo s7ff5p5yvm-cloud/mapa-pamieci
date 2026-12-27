@@ -19,3 +19,4 @@ assert.equal(G.sourceUrl('javascript:alert(1)'), '');assert.equal(G.sourceUrl('h
 r=G.parse('Data urodzenia: 2020-01-01\nData śmierci: 1900-01-01',{name:'Test'});assert.equal(r.people[0].birth,'');assert.equal(r.people[0].death,'');
 r=G.parse('Sektor: A\nSektor: B');assert.equal(r.sector,'A');assert(r.warnings.length>0);
 console.log('PASS: nationwide import parser, dates, GPS links, multiple persons, invalid URLs/dates/coordinates and conflicting fields.');
+r=G.parse('Lokalizacja grobu:\nE 2 2',{name:'Test'});assert.equal(r.sector,'E');assert.equal(r.row,'2');assert.equal(r.number,'2');assert(r.warnings.length>0);
