@@ -20,3 +20,7 @@ r=G.parse('Data urodzenia: 2020-01-01\nData śmierci: 1900-01-01',{name:'Test'})
 r=G.parse('Sektor: A\nSektor: B');assert.equal(r.sector,'A');assert(r.warnings.length>0);
 console.log('PASS: nationwide import parser, dates, GPS links, multiple persons, invalid URLs/dates/coordinates and conflicting fields.');
 r=G.parse('Lokalizacja grobu:\nE 2 2',{name:'Test'});assert.equal(r.sector,'E');assert.equal(r.row,'2');assert.equal(r.number,'2');assert(r.warnings.length>0);
+const cards=G.cards('Zarząd Cmentarzy\nSZUKAJ PONOWNIE\nJAN TESTOWY\n(02.03.1941 - 04.05.2022)\nKwatera: LXV A\nRząd: 4\nMiejsce: 18\nPokaż na mapie\nJAN TESTOWY\n(03.04.1940 - 20.09.2020)\nKwatera: Z5\nRząd: 16\nMiejsce: 16',{name:'Jan Testowy',cemetery:'Prądnik Czerwony (Batowice)'});
+assert.equal(cards.length,2);assert.equal(cards[0].record.people[0].birth,'1941-03-02');assert.equal(cards[0].record.people[0].death,'2022-05-04');assert.equal(cards[0].record.sector,'LXV A');assert.equal(cards[0].record.row,'4');assert.equal(cards[0].record.number,'18');assert.equal(cards[1].record.number,'16');assert.equal(cards[1].record.sector,'Z5');assert.equal(cards[0].record.cemetery,'Prądnik Czerwony (Batowice)');
+assert.equal(G.cards('JAN TESTOWY\n(02.03.1941 - 04.05.2022)').length,0);
+console.log('PASS multiple screenshot cards, exact dates and grave fields.');

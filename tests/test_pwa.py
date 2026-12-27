@@ -117,6 +117,43 @@ with sync_playwright() as pw:
         assert p2.evaluate("new URL(window.lastSearchUrl).searchParams.get('nazw')")=='Testowa'
         p2.get_by_role('button',name='eCmentarze – cała Polska').click()
         assert p2.evaluate("window.lastSearchUrl")=='https://www.ecmentarze.pl/wyszukaj-pochowanego'
+        p2.locator('#online-town').fill('Batowice')
+        p2.locator('#online-first').fill('Łucja')
+        p2.locator('#online-last').fill('Testowa')
+        p2.get_by_role('button',name='Szukaj w ZCK Kraków').click()
+        # Verify the automatic query link and persistence across a page reload.
+        assert 'locator/12?' in p2.locator('#online-source').input_value()
+        p2.reload()
+        p2.get_by_role('button',name='Szukaj grobu w internecie').click()
+        assert p2.locator('#online-first').input_value()=='Łucja'
+        assert p2.locator('#online-zck').input_value()=='12'
+        from PIL import ImageDraw, ImageFont
+        shot=Image.new('RGB',(960,1060),'#e9eced')
+        draw=ImageDraw.Draw(shot); font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',48)
+        bold=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',52)
+        draw.text((40,80),'ŁUCJA TESTOWA',font=bold,fill='black')
+        draw.text((40,220),'(02.03.1941 - 04.05.2022)',font=font,fill='black')
+        draw.text((40,370),'Kwatera: LXV A',font=font,fill='black')
+        draw.text((40,520),'Rząd: 4',font=font,fill='black')
+        draw.text((40,670),'Miejsce: 18',font=font,fill='black')
+        screenshot=Path(td)/'test-screenshot.png';shot.save(screenshot)
+        p2.locator('#ocr-file').set_input_files(str(screenshot))
+        p2.get_by_role('button',name='Użyj tego wyniku').wait_for(timeout=115000)
+        p2.get_by_role('button',name='Użyj tego wyniku').click()
+        assert p2.locator('#person-0-name').input_value()=='Łucja Testowa'
+        assert p2.locator('#person-0-birth').input_value()=='1941-03-02'
+        assert p2.locator('#person-0-death').input_value()=='2022-05-04'
+        assert p2.locator('#cemetery').input_value()=='Prądnik Czerwony (Batowice)'
+        assert p2.locator('#sector').input_value()=='LXV A'
+        assert p2.locator('#row').input_value()=='4'
+        assert p2.locator('#number').input_value()=='18'
+        p2.get_by_role('button',name='Zapisz grób').click()
+        p2.get_by_role('heading',name='Łucja Testowa').wait_for()
+        p2.get_by_role('button',name='Groby',exact=True).click()
+        p2.get_by_role('button',name='Szukaj grobu w internecie').click()
+        p2.evaluate("window.open = (url) => { window.lastSearchUrl = url; return null }")
+        p2.locator('#online-first').fill('Jan')
+        p2.locator('#online-last').fill('Testowy')
         p2.get_by_role('button',name='Szukaj dodatkowo w Google').click()
         assert p2.evaluate("new URL(window.lastSearchUrl).hostname")=='www.google.com'
         p2.locator('#online-town').fill('')
