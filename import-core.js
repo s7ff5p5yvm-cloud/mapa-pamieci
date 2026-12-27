@@ -48,7 +48,7 @@ function parse(text, options={}){
  function set(k,v){if(!v)return;if(vals[k]===undefined)vals[k]=v;else if(vals[k]!==v)warnings.push('Wiele wartości pola '+k+' — zweryfikuj wynik.');}
  for(let i=0;i<lines.length;i++){
    let l=lines[i], label=splitLabel(l);
-   if(label&&!((label[0]==='sector'||label[0]==='row'||label[0]==='number')&&/(?:·|\||\brząd\b|\bnr grobu\b|\bgrób\b)/iu.test(label[1]))){if(pending)pending=null;const [k,v]=label;if(v)set(k,v);else pending=k;continue}
+   if(label&&!((label[0]==='sector'||label[0]==='row'||label[0]==='number')&&/(?:·|\||\brząd\b|\bnr grobu\b|\bgrób\b|\bmiejsce\b)/iu.test(label[1]))){if(pending)pending=null;const [k,v]=label;if(v)set(k,v);else pending=k;continue}
    if(pending&&!/^https?:\/\//i.test(l)){set(pending,l);pending=null;continue}
    pending=null;
    // Labelled inline sector, row and grave number from public result cards.
@@ -82,6 +82,29 @@ function parse(text, options={}){
  if(coords)warnings.push('Sprawdź, czy współrzędne wskazują grób, a nie bramę lub środek cmentarza.');
  return {people:people.slice(0,30),cemetery:clip(vals.cemetery,180),sector:clip(vals.sector,50),row:clip(vals.row,50),number:clip(vals.number,50),lat:coords?.lat??null,lon:coords?.lon??null,accuracy:null,sourceUrl:source,notes:vals.location?clip('Adres w źródle: '+vals.location,4000):'',warnings:[...new Set(warnings)]};
 }
-root.GraveImport={parse,dateISO,mapCoords,sourceUrl};
+// Recognize ZCK cards, including the unlabelled date range below the person's name.
+function cards(text,options={}){
+ const lines=String(text||'').slice(0,20000).replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean);
+ const result=[];const dateRE=/\d{1,2}[.\/-]\d{1,2}[.\/-]\d{4}|\d{4}[-./]\d{1,2}[-./]\d{1,2}/g;
+ const nameRE=/^[\p{L}][\p{L}\p{M} .'-]{2,179}$/u;
+ const positions=[];
+ for(let i=1;i<lines.length;i++){
+  const dates=[...lines[i].matchAll(dateRE)].map(m=>dateISO(m[0])).filter(Boolean);
+  if(!dates.length||dates.length>2||!/^\s*\(?\s*\d/.test(lines[i])||!nameRE.test(lines[i-1])||!lines[i-1].includes(' '))continue;
+  const n=lines[i-1];if(/(?:szukaj|cmentarz|pochowani|zarząd|komunalnych|pokaż|miejsce|kwatera|nieznan)/iu.test(n))continue;
+  positions.push({i,name:n,dates});
+ }
+ for(let a=0;a<positions.length;a++){
+  const {i,name,dates}=positions[a], end=a+1<positions.length?positions[a+1].i-1:lines.length;
+  const section=lines.slice(i+1,end);const location=section.filter(l=>/^(?:kwatera|sektor|rząd|rzad|miejsce|numer grobu|nr grobu)\b/iu.test(l));
+  if(!location.length)continue;
+  const textLines=['Imię i nazwisko: '+(options.name&&normalize(name)===normalize(options.name)?options.name:name),...(dates.length===2?['Data urodzenia: '+dates[0],'Data śmierci: '+dates[1]]:['Data śmierci: '+dates[0]]),...location];
+  if(options.cemetery)textLines.push('Cmentarz: '+options.cemetery);
+  const r=parse(textLines.join('\n'),options);
+  if(r.sector||r.row||r.number)result.push({record:r,text:textLines.join('\n')});
+ }
+ return result;
+}
+root.GraveImport={parse,cards,dateISO,mapCoords,sourceUrl};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.GraveImport;
 })(typeof globalThis!=='undefined'?globalThis:this);
