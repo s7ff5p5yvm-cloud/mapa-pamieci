@@ -1,0 +1,20 @@
+name: Test search v1.1
+on:
+  push:
+    branches: [v1.1-search]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright pillow
+      - run: python -m playwright install --with-deps chromium
+      - run: node --check app.js && node --check sw.js && node tests/test_import.cjs
+      - run: python tests/test_pwa.py
