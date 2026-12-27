@@ -67,7 +67,12 @@ function parse(text, options={}){
  if(p.birth&&p.death&&p.birth>p.death){p.birth=p.death='';warnings.push('Daty są sprzeczne — pozostawiono puste.')}
  if(p.name&&!people.some(x=>normalize(x.name)===normalize(p.name))){people.unshift(p)}
  if(!people.length){people.push(p)}
- if(vals.location&&!vals.sector&&!vals.row&&!vals.number)warnings.push('Adres grobu złożony — wpisz sektor, rząd i numer po sprawdzeniu.');
+ if(vals.location&&!vals.sector&&!vals.row&&!vals.number){
+   const parts=vals.location.replace(/\s*[·|,]\s*/g,' ').trim().split(/\s+/);
+   if(parts.length===3&&parts.every(v=>/^[\p{L}\p{N}/-]{1,30}$/u.test(v))&&parts.some(v=>/\d/.test(v))){
+      [vals.sector,vals.row,vals.number]=parts;warnings.push('Odczytano adres grobu jako sektor / rząd / numer — sprawdź kolejność w źródle.');
+   }else warnings.push('Adres grobu złożony — wpisz sektor, rząd i numer po sprawdzeniu.');
+ }
  let coords=vals.gps?mapCoords(vals.gps):null;
  if(!coords&&vals.lat&&vals.lon)coords=coordPair(vals.lat+', '+vals.lon);
  if(!coords&&options.mapLink)coords=mapCoords(options.mapLink);
