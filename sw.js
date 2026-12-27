@@ -1,4 +1,4 @@
-const CACHE = 'mapa-pamieci-1.1.0';
+const CACHE = 'mapa-pamieci-1.1.1';
 const FILES = ['./','./index.html','./style.css','./import-core.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('mapa-pamieci-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
