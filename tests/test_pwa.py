@@ -1,4 +1,5 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
+import re
 from PIL import Image
 from pathlib import Path
 import tempfile, http.server, threading, functools, json, os, time
@@ -32,7 +33,7 @@ with sync_playwright() as pw:
         p.locator('#photos').set_input_files(str(img))
         p.locator('.photo-tile').wait_for()
         p.get_by_role('button',name='Zapisz obecną pozycję GPS').click()
-        p.wait_for_function("document.querySelector('#coordStatus').textContent.includes('50.064700')")
+        expect(p.locator("#coordStatus")).to_contain_text("50.064700")
         p.get_by_role('button',name='Wpisz współrzędne').click()
         p.locator('#lat').fill('50,0650');p.locator('#lon').fill('19,9450')
         p.get_by_role('button',name='Zapisz pozycję').click()
@@ -42,7 +43,7 @@ with sync_playwright() as pw:
         p.screenshot(path=str(root/'tests'/'detail.png'),full_page=True)
         p.get_by_role('button',name='Prowadź do grobu').click()
         p.get_by_role('heading',name='Prowadzenie').wait_for()
-        p.wait_for_function("document.querySelector('#distance').textContent==='33 m'")
+        expect(p.locator("#distance")).to_have_text("33 m", timeout=15000)
         assert '± 5 m' in p.locator('#gpsStatus').inner_text()
         p.screenshot(path=str(root/'tests'/'navigation.png'),full_page=True)
         p.get_by_role('button',name='Zakończ').click()
@@ -52,7 +53,7 @@ with sync_playwright() as pw:
         p.locator('#search').fill('')
         p.screenshot(path=str(root/'tests'/'list.png'))
         p.get_by_role('button',name='Ustawienia').click()
-        p.wait_for_function("document.querySelector('#swStatus').textContent==='Gotowy'",timeout=15000)
+        expect(p.locator("#swStatus")).to_have_text("Gotowy",timeout=15000)
         with p.expect_download() as dl:
             p.get_by_role('button',name='Zapisz kopię zapasową').click()
         path=Path(td)/'backup.json';dl.value.save_as(path)
@@ -65,7 +66,7 @@ with sync_playwright() as pw:
         p.reload();p.get_by_role('heading',name='Moje groby').wait_for()
         p.get_by_role('button',name='Jan <Test> Kowalski · Maria Testowa',exact=False).click()
         p.get_by_role('button',name='Prowadź do grobu').click()
-        p.wait_for_function("document.querySelector('#distance').textContent==='33 m'")
+        expect(p.locator("#distance")).to_have_text("33 m", timeout=15000)
         p.get_by_role('button',name='Zakończ').click()
         p.get_by_role('button',name='Edytuj').click()
         p.locator('#notes').fill('Offline – nowa notatka')
