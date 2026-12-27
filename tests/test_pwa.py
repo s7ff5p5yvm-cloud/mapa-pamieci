@@ -81,7 +81,8 @@ with sync_playwright() as pw:
         ctx2=browser.new_context(accept_downloads=True)
         p2=ctx2.new_page();p2.on('dialog',lambda d:d.accept());p2.goto(url)
         p2.get_by_role('button',name='Ustawienia').click()
-        p2.locator('#importfile').set_input_files(str(save))
+        legacy=Path(td)/'legacy.json'; old=json.loads(save.read_text()); [x.pop('sourceUrl',None) for x in old['graves']]; legacy.write_text(json.dumps(old))
+        p2.locator('#importfile').set_input_files(str(legacy))
         p2.get_by_text('Wczytano 1 grobów', exact=True).wait_for()
         p2.get_by_role('button',name='Groby',exact=True).click()
         p2.get_by_role('button',name='Jan <Test> Kowalski · Maria Testowa',exact=False).click()
@@ -90,8 +91,31 @@ with sync_playwright() as pw:
         p2.get_by_role('button',name='Usuń grób').click()
         p2.get_by_role('heading',name='Moje groby').wait_for()
         assert p2.locator('.grave-row').count()==0
+        # Nationwide lookup screen, copied record -> editable form, locally saved after confirmation.
+        p2.get_by_role('button',name='Szukaj grobu w internecie').click()
+        p2.get_by_role('heading',name='Szukaj grobu').wait_for()
+        assert p2.get_by_role('link',name='Grobonet').get_attribute('href')=='https://www.grobonet.com/'
+        assert p2.get_by_role('link',name='eCmentarze').get_attribute('href')=='https://www.ecmentarze.pl/wyszukaj-pochowanego'
+        p2.locator('#online-first').fill('Anna')
+        p2.locator('#online-last').fill('Testowa')
+        p2.locator('#online-text').fill('Imię i nazwisko: Anna Testowa\nData urodzenia: 01.01.1950\nData śmierci: 05.02.2020\nCmentarz: Cmentarz Testowy\nSektor: 3 · Rząd: 2 · Grób: 7')
+        p2.locator('#online-source').fill('https://example.com/grave')
+        p2.locator('#online-mapLink').fill('https://maps.apple.com/?daddr=50.065,19.945')
+        p2.get_by_role('button',name='Przygotuj grób do zapisania').click()
+        assert p2.locator('#person-0-name').input_value()=='Anna Testowa'
+        assert p2.locator('#person-0-birth').input_value()=='1950-01-01'
+        assert p2.locator('#sector').input_value()=='3'
+        assert p2.locator('#row').input_value()=='2'
+        assert p2.locator('#number').input_value()=='7'
+        expect(p2.locator('#coordStatus')).to_contain_text('50.065000')
+        p2.get_by_role('button',name='Zapisz grób').click()
+        p2.get_by_role('heading',name='Anna Testowa').wait_for()
+        assert p2.get_by_role('link',name='Otwórz kartę grobu w internecie').get_attribute('href')=='https://example.com/grave'
+        p2.reload()
+        p2.get_by_role('button',name='Anna Testowa',exact=False).click()
+        p2.get_by_text('50.065000, 19.945000').wait_for()
         ctx2.close()
     assert not errors,errors
     browser.close()
 server.shutdown()
-print('PASS: add, multi-person, photo, GPS, manual coordinates, navigation, search, backup, import, offline reload/edit, restore fresh browser, delete; no JS errors.')
+print('PASS: nationwide search/import, legacy backup, add, multi-person, photo, GPS, manual coordinates, navigation, search, backup, import, offline reload/edit, restore fresh browser, delete; no JS errors.')

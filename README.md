@@ -9,3 +9,8 @@ Eksport JSON w Ustawieniach zawiera wszystkie zdjęcia oraz dane; to prywatny pl
 
 ## Hosting
 Pliki www są samodzielne, bez zależności wykonawczych. Hosting HTTPS jest wymagany do GPS i service workera. Opcjonalny podkład online pochodzi z OpenStreetMap (obowiązuje atrybucja i zasady kafelków); kafelki nie są pre-cache'owane. Nie wysyłamy listy grobów ani zdjęć. Włączenie podkładu online powoduje żądania kafelków do OSM; może ujawnić obszar mapy i IP. Otwarcie Map Apple przekazuje współrzędne celu. Kod nie wymaga kluczy API.
+
+## Wyszukiwanie i import (1.1.0)
+Zakładka „Szukaj grobu w internecie” otwiera wyszukiwanie Google na całym obszarze Polski, także filtrowane do domen Grobonet i eCmentarze. Dostępne są bezpośrednie odnośniki do formularzy dostawców. Zakres ich baz jest różny; wynik nie jest gwarantowany. Nie ma połączenia z nieudokumentowanym API, nie pobieramy ani nie indeksujemy baz dostawców.
+
+Wklej skopiowane informacje o wybranym grobie do lokalnego formularza importu. Parser rozpoznaje typowe etykiety, pełne daty, tabelaryczne wiersze z osobami i zweryfikowane współrzędne z linków. Nie rozpoznaje automatycznie skróconych przekierowań ani środka mapy jako pozycji grobu. Przejrzyj formularz przed zapisem. Zdjęcia dodaje użytkownik. Link do źródła jest opcjonalny i przechowywany lokalnie. Baza IndexedDB oraz format kopii zapasowej pozostają zgodne z 1.0.0.
