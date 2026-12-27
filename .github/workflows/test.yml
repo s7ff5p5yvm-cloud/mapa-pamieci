@@ -16,5 +16,5 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright pillow
       - run: python -m playwright install --with-deps chromium
-      - run: node --check app.js && node --check sw.js
+      - run: node --check app.js && node --check sw.js && node tests/test_import.cjs
       - run: python tests/test_pwa.py
