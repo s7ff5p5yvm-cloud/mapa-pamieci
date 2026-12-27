@@ -9,7 +9,7 @@ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.se
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url=f'http://127.0.0.1:{server.server_port}/'
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(args=['--no-sandbox'])
+    browser=pw.chromium.launch(args=['--no-sandbox'],executable_path=os.environ.get('CHROMIUM_PATH'))
     ctx=browser.new_context(viewport={'width':393,'height':852},device_scale_factor=2,geolocation={'latitude':50.0647,'longitude':19.945,'accuracy':5},permissions=['geolocation'],is_mobile=True,has_touch=True,accept_downloads=True)
     p=ctx.new_page()
     errors=[]
@@ -94,8 +94,33 @@ with sync_playwright() as pw:
         # Nationwide lookup screen, copied record -> editable form, locally saved after confirmation.
         p2.get_by_role('button',name='Szukaj grobu w internecie').click()
         p2.get_by_role('heading',name='Szukaj grobu').wait_for()
-        assert p2.get_by_role('link',name='Grobonet').get_attribute('href')=='https://www.grobonet.com/'
-        assert p2.get_by_role('link',name='eCmentarze').get_attribute('href')=='https://www.ecmentarze.pl/wyszukaj-pochowanego'
+        assert p2.get_by_role('link',name='Formularz Grobonet').get_attribute('href')=='https://www.grobonet.com/'
+        assert p2.get_by_role('link',name='Formularz eCmentarze').get_attribute('href')=='https://www.ecmentarze.pl/wyszukaj-pochowanego'
+        # Intercept the new-tab opening only; assert outgoing URLs from the actual UI.
+        p2.evaluate("window.open = (url) => { window.lastSearchUrl = url; return null }")
+        p2.locator('#online-first').fill('Jan')
+        p2.locator('#online-last').fill('Testowy')
+        p2.locator('#online-town').fill('Batowice')
+        assert p2.locator('#online-zck').input_value()=='12'
+        p2.get_by_role('button',name='Szukaj w ZCK Kraków').click()
+        assert p2.evaluate("window.lastSearchUrl")=='https://www.zck-krakow.pl/locator/12?name=Jan&sname=Testowy&dyear='
+        p2.locator('#online-town').fill('Grebalow')
+        assert p2.locator('#online-zck').input_value()=='13'
+        p2.locator('#online-first').fill('Łucja')
+        p2.locator('#online-last').fill('Testowa')
+        p2.get_by_role('button',name='Szukaj w ZCK Kraków').click()
+        assert p2.evaluate("new URL(window.lastSearchUrl).searchParams.get('name')")=='Łucja'
+        p2.locator('#online-town').fill('Warszawa')
+        p2.get_by_role('button',name='Grobonet – cała Polska').click()
+        assert p2.evaluate("new URL(window.lastSearchUrl).hostname")=='grobonet.com'
+        assert p2.evaluate("new URL(window.lastSearchUrl).searchParams.get('miasto')")=='Warszawa'
+        assert p2.evaluate("new URL(window.lastSearchUrl).searchParams.get('nazw')")=='Testowa'
+        p2.get_by_role('button',name='eCmentarze – cała Polska').click()
+        assert p2.evaluate("window.lastSearchUrl")=='https://www.ecmentarze.pl/wyszukaj-pochowanego'
+        p2.get_by_role('button',name='Szukaj dodatkowo w Google').click()
+        assert p2.evaluate("new URL(window.lastSearchUrl).hostname")=='www.google.com'
+        p2.locator('#online-town').fill('')
+        p2.locator('#online-zck').select_option('')
         p2.locator('#online-first').fill('Anna')
         p2.locator('#online-last').fill('Testowa')
         p2.locator('#online-text').fill('Imię i nazwisko: Anna Testowa\nData urodzenia: 01.01.1950\nData śmierci: 05.02.2020\nCmentarz: Cmentarz Testowy\nSektor: 3 · Rząd: 2 · Grób: 7')
